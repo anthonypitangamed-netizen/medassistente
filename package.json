@@ -1,0 +1,16 @@
+{
+  "name": "tonymed",
+  "private": true,
+  "scripts": {
+    "test": "node --test --test-reporter=tap testes/unit/*.test.mjs",
+    "test:motor": "node testes/run.js && node testes/run.js testes/docs2.json && node testes/tema_test.js",
+    "test:e2e": "node testes/e2e.mjs",
+    "dev": "wrangler pages dev",
+    "deploy": "wrangler pages deploy"
+  },
+  "devDependencies": {
+    "pdf-lib": "^1.17.1",
+    "playwright": "^1.65.2",
+    "wrangler": "^4.171.0"
+  }
+}
