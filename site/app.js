@@ -775,15 +775,28 @@ function criarMotor(C) {
     b.setAttribute('aria-pressed', String(ver)); b.setAttribute('aria-label', ver ? 'Ocultar senha' : 'Mostrar senha');
   }));
 
-  // acesso (protótipo: não confere conta; e-mail e senha não são guardados)
-  $('f-acesso').addEventListener('submit', e => {
+  // acesso: no site próprio confere no servidor (/api/login); no artefato do Claude continua simulado
+  $('f-acesso').addEventListener('submit', async e => {
     e.preventDefault();
     const em = $('ac-email').value.trim(), se = $('ac-senha').value, out = $('ac-erro');
     if (!emailOk(em)) { out.textContent = 'Digite um e-mail válido.'; return; }
     if (!se) { out.textContent = 'Digite sua senha.'; return; }
+    if (window.TONYMED_SERVIDOR) {
+      out.textContent = 'Entrando...';
+      let r = null;
+      try { r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: em, senha: se }) }); } catch (er) { r = null; }
+      if (!r || !r.ok) { out.textContent = r && r.status === 401 ? 'E-mail ou senha incorretos.' : 'Sem conexão com o servidor.'; return; }
+    }
     out.textContent = ''; $('ac-senha').value = ''; logado = true;
     ir(regrasOk ? 'hub' : 'regras');
   });
+
+  // chamada pelo adaptador quando o servidor responde 401
+  window.tonymedSessaoExpirou = () => {
+    logado = false;
+    $('ac-erro').textContent = 'Sua sessão expirou, entre de novo.';
+    ir('acesso');
+  };
 
   // recuperar senha (protótipo: não envia e-mail)
   $('f-recuperar').addEventListener('submit', e => {
@@ -798,7 +811,8 @@ function criarMotor(C) {
     const out = f.querySelector('.msg'), em = f.elements.email.value.trim(), se = f.elements.senha.value;
     if (!emailOk(em)) { out.textContent = 'Digite um e-mail válido.'; return; }
     if (se.length < 6) { out.textContent = 'A senha precisa ter ao menos 6 caracteres.'; return; }
-    if (f.dataset.plano === 'free') { out.textContent = ''; f.elements.senha.value = ''; logado = true; ir(regrasOk ? 'hub' : 'regras'); }
+    if (f.dataset.plano === 'free' && window.TONYMED_SERVIDOR) { out.textContent = 'Cadastro de novos médicos em breve.'; f.elements.senha.value = ''; }
+    else if (f.dataset.plano === 'free') { out.textContent = ''; f.elements.senha.value = ''; logado = true; ir(regrasOk ? 'hub' : 'regras'); }
     else out.textContent = 'Pagamento ainda não integrado (protótipo). Nenhuma cobrança foi feita.';
   }));
 
@@ -829,6 +843,7 @@ function criarMotor(C) {
 
   // sair: apaga tudo da memória
   $('sair').addEventListener('click', () => {
+    if (window.TONYMED_SERVIDOR) fetch('/api/logout', { method: 'POST' }).catch(() => {});
     descartar(); consulta.value = ''; anterior = ''; limparPedido(); limparDocs(); $('cond-box').hidden = true; msg('Pronto.');
     $('ac-email').value = ''; $('ac-senha').value = ''; logado = false; trLimpar();
     $('med-nome').value = 'Anthony Yuri Viana Pitanga'; $('med-cns').value = '703508087573530'; $('med-crm').value = 'CRM-GO 33394'; ir('inicio');

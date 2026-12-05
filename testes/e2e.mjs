@@ -1,0 +1,153 @@
+// Sobe uma DeepSeek falsa (porta 8790) e o site com wrangler (porta 8788) e percorre o fluxo no Chromium.
+import http from 'node:http';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright';
+
+const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PORTA_SITE = 8788, PORTA_IA = 8790;
+const SITE = `http://127.0.0.1:${PORTA_SITE}`;
+const EMAIL = 'teste@tonymed.local', SENHA = 'senha-de-teste-e2e';
+const docs = JSON.parse(fs.readFileSync(path.join(RAIZ, 'testes', 'docs3.json'), 'utf8'));
+const TRANSCRICAO = '# EXAMES DESTA INTERNAÇÃO:\n\n1 - EXAMES LABORATORIAIS:\n01/12/26: HB 12,3\n';
+
+// DeepSeek falsa: responde em 2 pedaços SSE
+const recebidos = [];
+const ia = http.createServer((req, res) => {
+  let corpo = '';
+  req.on('data', c => { corpo += c; });
+  req.on('end', () => {
+    const j = JSON.parse(corpo);
+    recebidos.push(j);
+    const texto = j.response_format ? JSON.stringify({ documentos: docs, pendencias: [] }) : TRANSCRICAO;
+    const meio = Math.floor(texto.length / 2);
+    res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+    for (const [t, fim] of [[texto.slice(0, meio), null], [texto.slice(meio), 'stop']]) {
+      res.write('data: ' + JSON.stringify({ choices: [{ delta: { content: t }, finish_reason: fim }] }) + '\n\n');
+    }
+    res.end('data: [DONE]\n\n');
+  });
+});
+await new Promise(ok => ia.listen(PORTA_IA, '127.0.0.1', ok));
+
+const vars = {
+  EMAIL_ACESSO: EMAIL, SENHA_ACESSO: SENHA, SEGREDO_COOKIE: 'segredo-local-e2e',
+  DEEPSEEK_API_KEY: 'chave-falsa', DEEPSEEK_URL: `http://127.0.0.1:${PORTA_IA}`, ESPERA_ERRO_MS: '0'
+};
+const args = ['wrangler', 'pages', 'dev', '--ip', '127.0.0.1', '--port', String(PORTA_SITE), ...Object.entries(vars).flatMap(([k, v]) => ['--binding', `${k}=${v}`])];
+const wr = spawn('npx', args, { cwd: RAIZ, shell: true, stdio: 'inherit' });
+const pararWrangler = () => (process.platform === 'win32' ? spawn('taskkill', ['/pid', String(wr.pid), '/T', '/F']) : wr.kill());
+
+async function esperarSite() {
+  for (let i = 0; i < 120; i++) {
+    try { if ((await fetch(SITE + '/')).ok) return; } catch { /* ainda subindo */ }
+    await new Promise(ok => setTimeout(ok, 500));
+  }
+  throw new Error('wrangler não subiu em 60 s');
+}
+
+async function entrar(pg, senha) {
+  await pg.click('text=Clique aqui e veja!');
+  await pg.click('#t-porque >> text=Entrar');
+  await pg.fill('#ac-email', EMAIL);
+  await pg.fill('#ac-senha', senha);
+  await pg.click('#f-acesso button[type=submit]');
+}
+
+let navegador;
+try {
+  await esperarSite();
+  navegador = await chromium.launch();
+  const ctx = await navegador.newContext({ acceptDownloads: true });
+  const pg = await ctx.newPage();
+  const erros = [];
+  pg.on('pageerror', e => erros.push(String(e)));
+
+  // 1. Nada interno publicado (Pages pode devolver index.html no lugar: o conteúdo não pode ser o arquivo real)
+  for (const p of ['CLAUDE.md', 'pipeline/engine.js', 'referencias/PROMPT_MESTRE.md', 'docs/specs/2026-12-05-tonymed-site-proprio-design.md']) {
+    const t = await (await ctx.request.get(`${SITE}/${p}`)).text();
+    assert.notEqual(t, fs.readFileSync(path.join(RAIZ, p), 'utf8'), 'publicado: ' + p);
+  }
+  console.log('ok: arquivos internos não publicados');
+
+  // 2. API sem login
+  assert.equal((await ctx.request.post(`${SITE}/api/ia`, { data: { modo: 'texto', prompt: 'x' } })).status(), 401);
+  console.log('ok: /api/ia sem login = 401');
+
+  // 3. Login: senha errada e depois certa
+  await pg.goto(SITE + '/');
+  await entrar(pg, 'senha-errada');
+  await pg.waitForFunction(() => document.getElementById('ac-erro').textContent === 'E-mail ou senha incorretos.');
+  await pg.fill('#ac-senha', SENHA);
+  await pg.click('#f-acesso button[type=submit]');
+  await pg.click('#li-concordo');
+  await pg.waitForSelector('#t-hub', { state: 'visible' });
+  console.log('ok: login');
+
+  // 4. Gerar documentos no HC
+  await pg.click('#t-hub .barra >> nth=0');
+  await pg.fill('#consulta', 'Paciente fictício, 50 anos.\n#CONDUTA\nSolicitar US de abdome total, atestado de 2 dias e TRM.');
+  await pg.click('#realizar');
+  await pg.waitForFunction(() => /documento\(s\) gerado\(s\)/.test(document.getElementById('status').textContent), null, { timeout: 30000 });
+  assert.equal(await pg.locator('#docs .doc').count(), docs.length);
+  assert.deepEqual(recebidos.at(-1).response_format, { type: 'json_object' });
+  const [download] = await Promise.all([pg.waitForEvent('download'), pg.locator('#docs .doc button').first().click()]);
+  assert.match(download.suggestedFilename(), /\.pdf$/);
+  console.log('ok: documentos gerados e PDF baixado');
+
+  // 5. Transcrição com uma imagem
+  await pg.click('#t-app >> text=Menu de assistentes');
+  await pg.click('#t-hub .barra >> nth=3');
+  await pg.setInputFiles('#tr-arq', [path.join(RAIZ, 'site', 'assets', 'img1.png')]);
+  await pg.click('#tr-go');
+  await pg.waitForFunction(() => document.getElementById('tr-status').textContent.startsWith('Transcrição pronta'), null, { timeout: 30000 });
+  assert.ok((await pg.inputValue('#tr-saida')).includes('EXAMES DESTA INTERNAÇÃO'));
+  const conteudo = recebidos.at(-1).messages.at(-1).content;
+  assert.ok(Array.isArray(conteudo) && conteudo.some(c => c.type === 'image_url'));
+  console.log('ok: transcrição com imagem');
+
+  // 6. Sair limpa a tela e o cookie (antes, provar que o cookie da sessão funciona: chamada logada = 200)
+  assert.equal((await ctx.request.post(`${SITE}/api/ia`, { data: { modo: 'texto', prompt: 'x' } })).status(), 200);
+  await pg.click('#t-transc >> text=Sair');
+  await pg.waitForSelector('#t-inicio', { state: 'visible' });
+  assert.equal(await pg.inputValue('#tr-saida'), '');
+  await pg.waitForTimeout(500);
+  assert.equal((await ctx.request.post(`${SITE}/api/ia`, { data: { modo: 'texto', prompt: 'x' } })).status(), 401);
+  console.log('ok: sair limpa tela e sessão');
+
+  // 7. Cadastro grátis não libera acesso
+  // (a tela de planos é aberta pelo link "Planos"; o formulário grátis é form[data-plano=free])
+  await pg.goto(SITE + '/');
+  await pg.evaluate(() => { const f = document.querySelector('form[data-plano=free]'); f.closest('section').hidden = false; });
+  await pg.fill('form[data-plano=free] [name=email]', EMAIL);
+  await pg.fill('form[data-plano=free] [name=senha]', 'qualquer123');
+  await pg.click('form[data-plano=free] button[type=submit]');
+  assert.equal(await pg.textContent('form[data-plano=free] .msg'), 'Cadastro de novos médicos em breve.');
+  console.log('ok: cadastro grátis bloqueado');
+
+  // 8. Sessão expirada volta para o acesso (recarregar a página zera a memória, então as regras aparecem de novo)
+  await pg.goto(SITE + '/');
+  await entrar(pg, SENHA);
+  await pg.click('#li-concordo');
+  await pg.waitForSelector('#t-hub', { state: 'visible' });
+  await pg.click('#t-hub .barra >> nth=0');
+  await ctx.clearCookies();
+  await pg.fill('#consulta', 'Paciente fictício.\n#CONDUTA\nAtestado de 1 dia.');
+  await pg.click('#realizar');
+  await pg.waitForSelector('#t-acesso', { state: 'visible', timeout: 15000 });
+  assert.equal(await pg.textContent('#ac-erro'), 'Sua sessão expirou, entre de novo.');
+  console.log('ok: sessão expirada volta ao acesso');
+
+  assert.deepEqual(erros, []);
+  console.log('E2E: TUDO OK');
+} catch (e) {
+  console.error('E2E FALHOU:', e);
+  process.exitCode = 1;
+} finally {
+  if (navegador) await navegador.close();
+  ia.close();
+  pararWrangler();
+}
