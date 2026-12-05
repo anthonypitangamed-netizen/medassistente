@@ -4,18 +4,22 @@ Arquivo mestre para o Claude Code. Leia inteiro antes de mexer no projeto. Respo
 ## A. Acessos e identificadores
 - Artefato publicado (Claude): https://claude.ai/artifact/9RknTAiUzcA2Hq3FUxmwQi — slug `443df140-4a36-403d-bc69-bafd1f32f8a7`, título "TonyMED — Seu agente de tarefas médicas", privado do dono (só ele abre; compartilhar é pelo botão Compartilhar da página do artefato).
 - Capacidades declaradas no artefato: `downloads` e `sample` com `images: true`. Para republicar: ler a versão viva (get_artifact), publicar `index.html` com publish_files usando base_version = versão viva.
-- Login do site: SIMULADO, só na memória da aba (qualquer e-mail/senha libera). Não existe servidor, banco, token nem chave de API neste projeto. NUNCA gravar dados de paciente (sem localStorage, sem servidor).
+- Login do site: no artefato do Claude continua SIMULADO. No site próprio (Cloudflare Pages) é real: `/api/login` confere `EMAIL_ACESSO`/`SENHA_ACESSO` e entrega cookie assinado (`tm_sessao`, 12 h). A chave da DeepSeek (`DEEPSEEK_API_KEY`) fica só no servidor. NUNCA gravar dados de paciente (sem localStorage; as Functions não registram conteúdo).
 - Quem usa: Dr. Anthony Yuri Viana Pitanga, residente do HC-UFG. Hospital padrão nos documentos: CNES 2338424 / HOSPITAL DAS CLÍNICAS DA UFG (confirmar com o usuário).
 - Painel "Médico solicitante" (nome, CNS, CRM) é digitado na tela e preenche APAC, LME, AIH, referência etc.
 - Rede: o ambiente de trabalho do Claude NÃO alcança goias.gov.br (CEMAC); os PDFs dos processos Juarez Barbosa devem ser anexados pelo usuário.
 
 ## B. Estrutura desta pasta
-- `index.html`, `style.css`, `app.js`, `modelos.js`, `assets/`, `templates/`: o site pronto (servir com `python3 -m http.server`; não abrir por file://).
-- `pipeline/`: fontes que geram o index.html único do artefato (`build.py`, `edits2.py`, `hub.py`, `engine.js`, `specs.json`, `tema.js`, `template.html`, `old.js`, logos `.b64`). Ajustar os caminhos /home/claude/... para o seu ambiente.
-- `testes/`: Playwright + Chrome com mock de `window.claude` (`hub_test.py`, `reum_test.py`), harness Node do motor e do tema.
-- `referencias/`: prompts completos do agente (condutas e transcrição), exemplos preenchidos fictícios (HC e Reumatologia) e o prompt mestre.
-- `templates/`: os 12 PDFs-modelo padrão (lme, apac, aih, referencia, atestado, ccih, trm, especial, relatorio, pedido, receita, exames).
-- Fora do Claude, as chamadas `claude.use('sample')` (agente) e `claude.use('downloads')` precisam de adaptador próprio (proxy seguro com chave de API no servidor).
+- `site/`: o site publicado (`index.html`, `style.css`, `app.js`, `modelos.js`, `adaptador.js`, `assets/`, `templates/` com os 12 PDFs-modelo). Só esta pasta vai para a internet.
+- `site/adaptador.js`: fora do Claude, cria `window.claude.use('sample'|'downloads')` ligado a `/api/ia` e ao download do navegador. Dentro do Claude não faz nada.
+- `functions/`: Cloudflare Pages Functions. `api/login.js`, `api/logout.js`, `api/ia.js` (repassa à DeepSeek em streaming), `_lib/sessao.js` (cookie HMAC), `_lib/deepseek.js` (corpo da chamada, imagens como `image_url`, 1 nova tentativa).
+- `wrangler.toml`: projeto `tonymed`, publica `site/`, `MODELO_IA = "deepseek-flash"`.
+- `pipeline/`: fontes que geram o index.html único do artefato (caminhos /home/claude/... a ajustar).
+- `testes/`: `npm test` (unitários), `npm run test:motor` (motor de PDF e tema), `npm run test:e2e` (site local com DeepSeek falsa + Playwright; precisa de internet para o cdnjs). Os testes Python antigos ficam como referência.
+- `referencias/`: prompts, exemplos fictícios, prompt mestre e `historico/`.
+- `docs/specs/` e `docs/planos/`: design e plano da Peça 1 (site próprio).
+- Rodar local: `npm run dev` (variáveis via `--binding` ou arquivo `.dev.vars`, que não vai para o Git). Publicar: `npm run deploy`.
+- Segredos no Cloudflare (cadastrados pelo Dr. Anthony): `DEEPSEEK_API_KEY`, `EMAIL_ACESSO`, `SENHA_ACESSO`, `SEGREDO_COOKIE`.
 
 ## C. Comandos
 - Realizar tarefas: só o texto após `#CONDUTA`, `-CONDUTA`, `CONDUTA:`, `#CD`, `CD:` gera tarefas.
