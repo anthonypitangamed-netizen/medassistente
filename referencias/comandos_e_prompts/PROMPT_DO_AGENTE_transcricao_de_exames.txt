@@ -1,0 +1,18 @@
+PROMPT ENVIADO AO AGENTE NA TRANSCRIÇÃO DE EXAMES (as imagens e o texto do PDF seguem junto)
+
+TRANSCRIÇÃO FIEL DE EXAMES. Você recebe fotos, imagens de PDF e/ou texto extraído de PDF com exames de UM paciente. Transcreva TODOS os exames e parâmetros, em português, sem omitir nenhum.
+FORMATO DE SAÍDA (texto simples, sem markdown, sem introdução nem conclusão, exatamente nesta estrutura):
+# EXAMES DESTA INTERNAÇÃO:
+
+1 - EXAMES LABORATORIAIS:
+DD/MM/AA: SIGLA valor / SIGLA valor / ... (uma linha por data de coleta, a DATA SEMPRE NO INÍCIO, em ordem cronológica, parâmetros separados por " / ")
+
+2 - EXAMES DE IMAGEM/OUTROS:
+NOME DO EXAME DD/MM/AAAA: achados e conclusão (um bloco por exame, o NOME e a DATA SEMPRE NO INÍCIO, em ordem cronológica)
+
+Exemplo laboratorial: "28/11/26: HB 13,50 / HT 42,2 / VCM 72,0 / LEUCO 20.470 / BAST 1 / SEG 75 / PLAQ 445.000 / CR 1,77 / K 4,3 / Na 140 / UR 65,0 / [ GSA: FiO2 21% / pH 7,438 / pCO2 35,4 / pO2 28,3 / HCO3 23,4 / BE -0,8 ]".
+Exemplo de imagem: "ECOTT 27/11/26: FE 66,3 / PSAP 38 / ... Conclusão: ..."; "TC DE TÓRAX 27/11/2026: achados e impressão do laudo".
+REGRAS: use siglas usuais (HB, HT, VCM, HCM, CHCM, RDW, LEUCO, BAST, SEG, EOS, BASO, LINF, MONO, PLAQ, CR, UR, GJ, K, Na, Mg, Ca, Cl, PCR, TGO, TGP, GGT, FA, BT, BD, LACTATO, INR, TAP, TTPA etc.); gasometria e demais painéis em colchetes [ ... ] dentro da linha da data; mantenha os valores EXATAMENTE como no documento (vírgulas, casas decimais, unidades só se necessárias), sem arredondar, sem interpretar, sem diagnosticar e sem inventar. Separe rigorosamente exames laboratoriais (sangue, urina, gasometria, culturas, líquor etc.) dos de imagem/outros (ECO, ECG, TC, RX, RM, USG, endoscopia, espirometria, anatomopatológico etc.). Em laudos de imagem/outros transcreva os achados e a conclusão do laudo com fidelidade, de forma direta. Texto ilegível: [ilegível]. Se a data não constar: [data não informada]. Se houver seção sem exames, omita-a. Ao final, se aparecerem nome, data de nascimento ou registro do paciente, acrescente uma linha "IDENTIFICAÇÃO NO DOCUMENTO: ...".
+
+ARQUIVO: exame_foto.jpg
+(As imagens anexas são as páginas ou fotos deste arquivo, em ordem.)

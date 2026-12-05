@@ -1,0 +1,5 @@
+[{"modelo":"especial","paciente":"João Teste da Silva","endereco":"Rua Teste 10, Setor Central, Goiânia-GO","itens":[
+{"nome":"CLONAZEPAM 2MG","duracao":"CONTÍNUO","orientacao":"TOMAR 01 COMPRIMIDO À NOITE."},
+{"nome":"TRAMADOL 50MG","duracao":"30 cps","orientacao":"TOMAR 01 COMPRIMIDO DE 8/8 HORAS SE DOR, POR 10 DIAS."},
+{"nome":"ZOLPIDEM 10MG","duracao":"15CPS","orientacao":"TOMAR 01 COMPRIMIDO À NOITE POR 15 DIAS."},
+{"nome":"B1","duracao":"CONTÍNUO","orientacao":"X"},{"nome":"B2","duracao":"CONTÍNUO","orientacao":"X"},{"nome":"B3","duracao":"CONTÍNUO","orientacao":"X"},{"nome":"B4","duracao":"CONTÍNUO","orientacao":"X"}]}]

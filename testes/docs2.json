@@ -1,0 +1,11 @@
+[
+{"modelo":"atestado","paciente":"João Teste da Silva Pereira de Oliveira","rg":"1234567 SSP-GO","cid":"J18.9","dias":"3","inicio":"04/12/2026"},
+{"modelo":"ccih","paciente":"João Teste da Silva","prontuario":"123456","idade":"60 anos","clinica":"Clínica Médica","leito":"12B","data_internacao":"01/12/2026",
+ "diagnostico":"Pneumonia comunitária grave com necessidade de internação em enfermaria e oxigenoterapia","antimicrobianos":[{"nome":"Ceftriaxona 1g","dose":"1g 12/12h EV"},{"nome":"Azitromicina 500mg","dose":"500mg 1x/dia"}],
+ "duracao":"7 dias","indicacao":"terapeutica","local_infeccao":"Pulmonar","cultura":"sim","microorganismo":"Aguardando resultado de hemocultura e cultura de escarro"},
+{"modelo":"trm","paciente":"João Teste da Silva","cns":"700000000000001","nascimento":"01/02/1966","sexo":"M","endereco":"Rua Teste 10, Setor Central","telefone":"(62) 99999-0000","municipio":"Goiânia","mae":"Maria Teste da Silva",
+ "amostra":"Escarro","coleta":"04/12/2026 09:30","vulneravel":"sim","populacoes":["diabetico","tabagista"],"caso_novo":["sim"],"controle":["nao"],"baciloscopia":["sim"],"resultado_baciloscopia":["positivo +"],"observacoes":"Tosse há 4 semanas com perda de peso."},
+{"modelo":"especial","paciente":"João Teste da Silva","endereco":"Rua Teste 10, Setor Central, Goiânia-GO","itens":[{"nome":"CLONAZEPAM 2MG","duracao":"30 DIAS","orientacao":"TOMAR 01 COMPRIMIDO À NOITE."},{"nome":"TRAMADOL 50MG","duracao":"30 DIAS","orientacao":"TOMAR 01 COMPRIMIDO DE 8/8 HORAS SE DOR."}]},
+{"modelo":"relatorio","paciente":"João Teste da Silva","nascimento":"01/02/1966","cns":"700000000000001","diagnostico":"Insuficiência cardíaca com fração de ejeção reduzida (CID I50.0)",
+ "texto":"Paciente em acompanhamento ambulatorial no HC-UFG por insuficiência cardíaca com fração de ejeção reduzida, classe funcional II (NYHA), em uso de terapia otimizada.\nApresenta melhora parcial dos sintomas e necessita de seguimento contínuo com cardiologia.\nSolicito avaliação para continuidade do tratamento."}
+]

@@ -1,0 +1,3 @@
+[{"modelo":"pedido","titulo":"Solicitação de ultrassonografia","paciente":"João Teste","itens":["Ultrassonografia de abdome total","Ecocardiograma transtorácico"],"indicacao":"Dor abdominal; investigação (R10.4)"},
+ {"modelo":"atestado","paciente":"Ana Teste","rg":"1","cid":"J11","dias":"2","inicio":"04/12/2026"},
+ {"modelo":"trm","paciente":"X","populacoes":["privada","saude","hiv","diabetico","rua"],"mes_controle":["1","4"],"resultado_baciloscopia":["+"],"baciloscopia":["sim"]}]

@@ -1,0 +1,17 @@
+[
+{"modelo":"lme","paciente":"João Teste da Silva","mae":"Maria Teste da Silva","peso":"82","altura":"175",
+ "medicamentos":[{"nome":"Dapagliflozina 10 mg comprimido","quantidades":[30,30,30,30,30,30]},{"nome":"Sacubitril valsartana 49/51 mg","quantidades":[60,60,60,60,60,60]},{"nome":"Espironolactona 25 mg","quantidade":30}],
+ "cid":"I50.0","diagnostico":"Insuficiência cardíaca com fração de ejeção reduzida",
+ "anamnese":"Paciente com insuficiência cardíaca com fração de ejeção reduzida, classe funcional II, necessita de uso contínuo de dapagliflozina 10 mg e sacubitril/valsartana para controle de sintomas e redução de internações.",
+ "tratamento_previo":"sim","relatar":"Uso prévio de enalapril e carvedilol, com persistência de sintomas.","incapaz":"nao",
+ "preenchido_por":"medico","raca":"parda","telefone":"62999990000","doc_tipo":"cns","doc_numero":"700000000000001","email":"teste@exemplo.com"},
+{"modelo":"apac","paciente":"João Teste da Silva","prontuario":"123456","cns":"700000000000001","nascimento":"01/02/1966","sexo":"M","raca":"Parda","mae":"Maria Teste da Silva",
+ "ddd":"62","telefone":"999990000","endereco":"Rua Teste 10, Setor Central","municipio":"Goiânia","ibge":"520870","uf":"GO","cep":"74000000",
+ "procedimentos":[{"codigo":"","nome":"Ecocardiograma transtorácico","quantidade":1},{"codigo":"","nome":"Teste ergométrico","quantidade":1}],
+ "diagnostico":"Insuficiência cardíaca","cid_principal":"I50.0","justificativa":"Paciente com insuficiência cardíaca em acompanhamento, necessita de avaliação da função ventricular para ajuste terapêutico."},
+{"modelo":"aih","paciente":"João Teste da Silva","prontuario":"123456","cns":"700000000000001","nascimento":"01/02/1966","sexo":"M","raca":"Parda","mae":"Maria Teste da Silva",
+ "ddd":"62","telefone":"999990000","endereco":"Rua Teste 10, Setor Central","municipio":"Goiânia","ibge":"520870","uf":"GO","cep":"74000000",
+ "sinais_sintomas":"Dispneia aos mínimos esforços, ortopneia e edema de membros inferiores há 5 dias.","condicoes_internacao":"Insuficiência cardíaca descompensada com necessidade de diurético endovenoso e monitorização.",
+ "exames":"BNP elevado; creatinina 1,4; radiografia de tórax com congestão pulmonar.","diagnostico":"Insuficiência cardíaca descompensada","cid_principal":"I50.0","procedimento":"Tratamento de insuficiência cardíaca","clinica":"Clínica médica","carater":"Urgência"},
+{"modelo":"referencia","paciente":"João Teste da Silva","unidade_referencia":"Ambulatório de Cardiologia","endereco_unidade":"1ª Avenida, s/n, Setor Leste Universitário","servico_destino":"Cardiologia","motivo":"Paciente com insuficiência cardíaca, em uso de terapia otimizada, com persistência de sintomas. Solicito avaliação para seguimento e ajuste terapêutico.","cid":"I50.0"}
+]
