@@ -6,7 +6,7 @@
     "test:motor": "node testes/run.js && node testes/run.js testes/docs2.json && node testes/run.js testes/docs3.json && node testes/tema_test.js && node testes/medico_test.js",
     "test:e2e": "node testes/e2e.mjs",
     "vendor": "node ferramentas/vendor.mjs",
-    "dev": "wrangler pages dev",
+    "dev": "wrangler pages dev --kv TONYMED_KV",
     "deploy": "wrangler pages deploy"
   },
   "devDependencies": {

@@ -71,7 +71,7 @@
       if (!r.ok) {
         let mensagem = INDISPONIVEL;
         try { mensagem = (await r.json()).erro || mensagem; } catch (e) { /* corpo sem JSON */ }
-        if (r.status === 401 && typeof g.tonymedSessaoExpirou === 'function') g.tonymedSessaoExpirou();
+        if (r.status === 401 && typeof g.tonymedSessaoExpirou === 'function') g.tonymedSessaoExpirou(mensagem);
         throw falha(mensagem);
       }
       try {

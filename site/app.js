@@ -786,18 +786,51 @@ function criarMotor(C) {
     if (!se) { out.textContent = 'Digite sua senha.'; return; }
     if (window.TONYMED_SERVIDOR) {
       out.textContent = 'Entrando...';
-      let r = null;
-      try { r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: em, senha: se }) }); } catch (er) { r = null; }
-      if (!r || !r.ok) { out.textContent = r && r.status === 401 ? 'E-mail ou senha incorretos.' : 'Sem conexão com o servidor.'; return; }
+      let r = null, j = {};
+      try { r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: em, senha: se, aparelho: tipoAparelho() }) }); } catch (er) { r = null; }
+      if (r) { try { j = await r.json(); } catch (er) { j = {}; } }
+      if (!r || !r.ok) { out.textContent = r ? (j.erro || 'E-mail ou senha incorretos.') : 'Sem conexão com o servidor.'; return; }
+      iniciarVigia();
     }
     out.textContent = ''; $('ac-senha').value = ''; logado = true;
     ir(regrasOk ? 'hub' : 'regras');
   });
 
-  // chamada pelo adaptador quando o servidor responde 401
-  window.tonymedSessaoExpirou = () => {
-    logado = false;
-    $('ac-erro').textContent = 'Sua sessão expirou, entre de novo.';
+  // celular/tablet ou computador (o servidor aceita 1 de cada por conta)
+  function tipoAparelho() {
+    const ua = navigator.userAgent || '';
+    const soToque = window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+    const movel = (navigator.userAgentData && navigator.userAgentData.mobile) || /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) || soToque;
+    return movel ? 'celular' : 'computador';
+  }
+
+  // confere a sessão a cada 60 s e ao voltar para a aba; se outro aparelho a encerrou, limpa a tela
+  let vigia = null;
+  async function conferirSessao() {
+    if (!window.TONYMED_SERVIDOR || !logado) return;
+    let r = null;
+    try { r = await fetch('/api/sessao', { credentials: 'same-origin', cache: 'no-store' }); } catch (e) { return; }
+    if (r.status !== 401) return;
+    let j = {};
+    try { j = await r.json(); } catch (e) { j = {}; }
+    window.tonymedSessaoExpirou(j.erro);
+  }
+  function iniciarVigia() { pararVigia(); vigia = setInterval(conferirSessao, window.TONYMED_INTERVALO_SESSAO || 60000); }
+  function pararVigia() { clearInterval(vigia); vigia = null; }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') conferirSessao(); });
+
+  // apaga da memória e da tela tudo o que foi digitado, gerado ou anexado
+  function limparTudo() {
+    descartar(); consulta.value = ''; anterior = ''; limparPedido(); limparDocs(); $('cond-box').hidden = true; msg('Pronto.');
+    $('ac-email').value = ''; $('ac-senha').value = ''; logado = false; trLimpar();
+    $('med-nome').value = ''; $('med-cns').value = ''; $('med-crm').value = '';
+  }
+
+  // chamada pelo adaptador (401 na IA) e pela vigia (401 em /api/sessao)
+  window.tonymedSessaoExpirou = mensagem => {
+    pararVigia();
+    limparTudo();
+    $('ac-erro').textContent = mensagem || 'Sua sessão expirou, entre de novo.';
     ir('acesso');
   };
 
@@ -847,9 +880,9 @@ function criarMotor(C) {
   // sair: apaga tudo da memória
   $('sair').addEventListener('click', () => {
     if (window.TONYMED_SERVIDOR) fetch('/api/logout', { method: 'POST' }).catch(() => {});
-    descartar(); consulta.value = ''; anterior = ''; limparPedido(); limparDocs(); $('cond-box').hidden = true; msg('Pronto.');
-    $('ac-email').value = ''; $('ac-senha').value = ''; logado = false; trLimpar();
-    $('med-nome').value = ''; $('med-cns').value = ''; $('med-crm').value = ''; ir('inicio');
+    pararVigia();
+    limparTudo();
+    ir('inicio');
   });
 
   // sair a partir de qualquer assistente

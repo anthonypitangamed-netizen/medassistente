@@ -2,6 +2,7 @@
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
@@ -37,7 +38,8 @@ const vars = {
   EMAIL_ACESSO: EMAIL, SENHA_ACESSO: SENHA, SEGREDO_COOKIE: 'segredo-local-e2e',
   DEEPSEEK_API_KEY: 'chave-falsa', DEEPSEEK_URL: `http://127.0.0.1:${PORTA_IA}`, ESPERA_ERRO_MS: '0'
 };
-const args = ['wrangler', 'pages', 'dev', '--ip', '127.0.0.1', '--port', String(PORTA_SITE), ...Object.entries(vars).flatMap(([k, v]) => ['--binding', `${k}=${v}`])];
+const PERSISTIR = fs.mkdtempSync(path.join(os.tmpdir(), 'tonymed-e2e-'));
+const args = ['wrangler', 'pages', 'dev', '--ip', '127.0.0.1', '--port', String(PORTA_SITE), '--kv', 'TONYMED_KV', '--persist-to', PERSISTIR, ...Object.entries(vars).flatMap(([k, v]) => ['--binding', `${k}=${v}`])];
 const wr = spawn('npx', args, { cwd: RAIZ, shell: true, stdio: 'inherit' });
 const pararWrangler = () => (process.platform === 'win32' ? spawn('taskkill', ['/pid', String(wr.pid), '/T', '/F']) : wr.kill());
 
@@ -141,6 +143,36 @@ try {
   assert.equal(await pg.textContent('form[data-plano=free] .msg'), 'Cadastro de novos médicos em breve.');
   console.log('ok: cadastro grátis bloqueado');
 
+  // 7b. Limite de aparelhos: um segundo computador derruba os dois; a tela do primeiro se limpa sozinha
+  const regras = await pg.textContent('#t-regras');
+  assert.ok(regras.includes('Até 1 computador e 1 celular por conta ao mesmo tempo.'));
+  const ctxA = await navegador.newContext();
+  await ctxA.addInitScript(() => { window.TONYMED_INTERVALO_SESSAO = 1000; });
+  const pgA = await ctxA.newPage();
+  await pgA.goto(SITE + '/');
+  await entrar(pgA, SENHA);
+  await pgA.click('#li-concordo');
+  await pgA.waitForSelector('#t-hub', { state: 'visible' });
+  await pgA.click('#t-hub .barra >> nth=0');
+  await pgA.fill('#consulta', 'Paciente fictício.\n#CONDUTA\nAtestado de 1 dia.');
+  const ctxB = await navegador.newContext();
+  const pgB = await ctxB.newPage();
+  await pgB.goto(SITE + '/');
+  await entrar(pgB, SENHA);
+  await pgB.waitForFunction(() => /^Detectamos outro computador conectado/.test(document.getElementById('ac-erro').textContent));
+  await pgA.waitForSelector('#t-acesso', { state: 'visible', timeout: 15000 });
+  assert.equal(await pgA.textContent('#ac-erro'), 'Sua sessão foi encerrada porque esta conta entrou em outro aparelho do mesmo tipo.');
+  assert.equal(await pgA.inputValue('#consulta'), '');
+  await pgB.fill('#ac-senha', SENHA);
+  await pgB.click('#f-acesso button[type=submit]');
+  await pgB.click('#li-concordo');
+  await pgB.waitForSelector('#t-hub', { state: 'visible' });
+  await Promise.all([pgB.waitForResponse(r => r.url().endsWith('/api/logout')), pgB.click('#t-hub [data-sair]')]);
+  await pgB.waitForSelector('#t-inicio', { state: 'visible' });
+  await ctxA.close();
+  await ctxB.close();
+  console.log('ok: segundo computador encerra as sessões e limpa a tela');
+
   // 8. Sessão expirada volta para o acesso (recarregar a página zera a memória, então as regras aparecem de novo)
   await pg.goto(SITE + '/');
   await entrar(pg, SENHA);
@@ -163,6 +195,16 @@ try {
   assert.equal(cab['referrer-policy'], 'no-referrer');
   assert.deepEqual(externos, []);
   console.log('ok: cabeçalhos de segurança');
+
+  // 10. Limite de tentativas: 5 senhas erradas bloqueiam o login (fica por último: bloqueia este IP por 15 min)
+  for (let i = 0; i < 5; i++) {
+    const r = await ctx.request.post(`${SITE}/api/login`, { data: { email: EMAIL, senha: 'errada-' + i } });
+    assert.equal(r.status(), 401);
+  }
+  await pg.goto(SITE + '/');
+  await entrar(pg, SENHA);
+  await pg.waitForFunction(() => document.getElementById('ac-erro').textContent === 'Muitas tentativas. Aguarde 15 minutos e tente de novo.');
+  console.log('ok: login bloqueado após 5 senhas erradas');
 
   assert.deepEqual(erros, []);
   console.log('E2E: TUDO OK');
