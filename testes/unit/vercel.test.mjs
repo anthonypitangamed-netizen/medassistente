@@ -71,3 +71,62 @@ test('envVercel copia as variáveis e liga o KV só com Upstash', () => {
   const com = envVercel({ KV_REST_API_URL: 'https://u.io', KV_REST_API_TOKEN: 't' });
   assert.equal(typeof com.TONYMED_KV.get, 'function');
 });
+
+// ---- rotas da Vercel (api/*.mjs) ----
+import * as rLogin from '../../api/login.mjs';
+import * as rLogout from '../../api/logout.mjs';
+import * as rIa from '../../api/ia.mjs';
+import * as rSessao from '../../api/sessao.mjs';
+import { kvFalso } from './kv-falso.mjs';
+
+test('rotas exportam os métodos certos', () => {
+  assert.equal(typeof rLogin.POST, 'function');
+  assert.equal(typeof rLogout.POST, 'function');
+  assert.equal(typeof rIa.POST, 'function');
+  assert.equal(typeof rSessao.GET, 'function');
+});
+
+function comEnv(kv) {
+  const antes = { ...process.env };
+  Object.assign(process.env, { EMAIL_ACESSO: 'dr@teste.local', SENHA_ACESSO: 'certa', SEGREDO_COOKIE: 'seg', ESPERA_ERRO_MS: '0' });
+  globalThis.__TONYMED_KV_TESTE = kv;
+  return () => { for (const k of Object.keys(process.env)) if (!(k in antes)) delete process.env[k]; Object.assign(process.env, antes); delete globalThis.__TONYMED_KV_TESTE; };
+}
+const pedirLogin = (senha, ip, cookie) => new Request('http://x/api/login', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'x-real-ip': ip, ...(cookie ? { Cookie: cookie } : {}) },
+  body: JSON.stringify({ email: 'dr@teste.local', senha, aparelho: 'computador' })
+});
+const cookiesDe = r => r.headers.getSetCookie().map(c => c.split(';')[0]).filter(c => !c.endsWith('=')).join('; ');
+
+test('rota de login da Vercel: cookies, sessão e segundo computador', async () => {
+  const restaurar = comEnv(kvFalso());
+  try {
+    const a = await rLogin.POST(pedirLogin('certa', '1.1.1.1'));
+    assert.equal(a.status, 200);
+    const ca = cookiesDe(a);
+    assert.ok(ca.includes('tm_sessao=') && ca.includes('tm_aparelho='));
+    assert.equal((await rSessao.GET(new Request('http://x/api/sessao', { headers: { Cookie: ca } }))).status, 200);
+    assert.equal((await rLogin.POST(pedirLogin('certa', '1.1.1.1'))).status, 409);
+    assert.equal((await rSessao.GET(new Request('http://x/api/sessao', { headers: { Cookie: ca } }))).status, 401);
+  } finally { restaurar(); }
+});
+
+test('rota de login da Vercel: x-real-ip conta as tentativas', async () => {
+  const restaurar = comEnv(kvFalso());
+  try {
+    for (let i = 0; i < 5; i++) assert.equal((await rLogin.POST(pedirLogin('errada', '2.2.2.2'))).status, 401);
+    assert.equal((await rLogin.POST(pedirLogin('certa', '2.2.2.2'))).status, 429);
+    assert.equal((await rLogin.POST(pedirLogin('certa', '3.3.3.3'))).status, 200);
+  } finally { restaurar(); }
+});
+
+test('rota de logout apaga o cookie; IA sem login = 401', async () => {
+  const restaurar = comEnv(kvFalso());
+  try {
+    const s = await rLogout.POST(new Request('http://x/api/logout', { method: 'POST' }));
+    assert.match(s.headers.get('Set-Cookie'), /tm_sessao=;/);
+    const i = await rIa.POST(new Request('http://x/api/ia', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }));
+    assert.equal(i.status, 401);
+  } finally { restaurar(); }
+});

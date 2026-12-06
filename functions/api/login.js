@@ -11,7 +11,7 @@ function responder(corpo, status, cookies = []) {
 
 export async function onRequestPost({ request, env }) {
   const kv = env.TONYMED_KV || null;
-  const chave = await chaveIp(request.headers.get('CF-Connecting-IP') || 'local', env.SEGREDO_COOKIE);
+  const chave = await chaveIp(request.headers.get('CF-Connecting-IP') || request.headers.get('x-real-ip') || 'local', env.SEGREDO_COOKIE);
   if (await bloqueado(kv, chave)) return responder({ erro: MSG_TENTATIVAS }, 429);
 
   let dados = null;
