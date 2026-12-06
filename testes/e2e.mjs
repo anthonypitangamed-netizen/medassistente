@@ -69,8 +69,10 @@ try {
   navegador = await chromium.launch();
   const ctx = await navegador.newContext({ acceptDownloads: true });
   const pg = await ctx.newPage();
-  const erros = [];
+  const erros = [], externos = [];
   pg.on('pageerror', e => erros.push(String(e)));
+  pg.on('console', m => { if (m.type() === 'error' && /Content Security Policy|Refused to/i.test(m.text())) erros.push(m.text()); });
+  pg.on('request', r => { if (!/^(http:\/\/127\.0\.0\.1:8788\/|data:|blob:)/.test(r.url())) externos.push(r.url()); });
 
   // 1. Nada interno publicado (Pages pode devolver index.html no lugar: o conteúdo não pode ser o arquivo real)
   for (const p of ['CLAUDE.md', 'pipeline/engine.js', 'referencias/PROMPT_MESTRE.md', 'docs/specs/2026-12-05-tonymed-site-proprio-design.md']) {
@@ -105,16 +107,20 @@ try {
   assert.match(download.suggestedFilename(), /\.pdf$/);
   console.log('ok: documentos gerados e PDF baixado');
 
-  // 5. Transcrição com uma imagem
+  // 5. Transcrição com uma imagem e um PDF fictício (exercita o pdf.js local sob a CSP)
   await pg.click('#t-app >> text=Menu de assistentes');
   await pg.click('#t-hub .barra >> nth=3');
-  await pg.setInputFiles('#tr-arq', [path.join(RAIZ, 'site', 'assets', 'img1.png')]);
+  await pg.setInputFiles('#tr-arq', [
+    path.join(RAIZ, 'site', 'assets', 'img1.png'),
+    path.join(RAIZ, 'referencias', 'exemplos_preenchidos_ficticios', 'hc', 'exames-exemplo-HC.pdf')
+  ]);
   await pg.click('#tr-go');
-  await pg.waitForFunction(() => document.getElementById('tr-status').textContent.startsWith('Transcrição pronta'), null, { timeout: 30000 });
+  await pg.waitForFunction(() => document.getElementById('tr-status').textContent.startsWith('Transcrição pronta'), null, { timeout: 60000 });
   assert.ok((await pg.inputValue('#tr-saida')).includes('EXAMES DESTA INTERNAÇÃO'));
-  const conteudo = recebidos.at(-1).messages.at(-1).content;
-  assert.ok(Array.isArray(conteudo) && conteudo.some(c => c.type === 'image_url'));
-  console.log('ok: transcrição com imagem');
+  const conteudos = recebidos.map(j => j.messages.at(-1).content);
+  assert.ok(conteudos.some(c => Array.isArray(c) && c.some(x => x.type === 'image_url')), 'imagem enviada');
+  assert.ok(conteudos.some(c => JSON.stringify(c).includes('ARQUIVO: exames-exemplo-HC.pdf')), 'PDF lido');
+  console.log('ok: transcrição com imagem e PDF');
 
   // 6. Sair limpa a tela e o cookie (antes, provar que o cookie da sessão funciona: chamada logada = 200)
   assert.equal((await ctx.request.post(`${SITE}/api/ia`, { data: { modo: 'texto', prompt: 'x' } })).status(), 200);
@@ -148,6 +154,15 @@ try {
   await pg.waitForSelector('#t-acesso', { state: 'visible', timeout: 15000 });
   assert.equal(await pg.textContent('#ac-erro'), 'Sua sessão expirou, entre de novo.');
   console.log('ok: sessão expirada volta ao acesso');
+
+  // 9. Cabeçalhos de segurança e nada carregado de fora
+  const cab = (await ctx.request.get(SITE + '/')).headers();
+  assert.match(cab['content-security-policy'] || '', /default-src 'self'/);
+  assert.equal(cab['x-frame-options'], 'DENY');
+  assert.equal(cab['x-content-type-options'], 'nosniff');
+  assert.equal(cab['referrer-policy'], 'no-referrer');
+  assert.deepEqual(externos, []);
+  console.log('ok: cabeçalhos de segurança');
 
   assert.deepEqual(erros, []);
   console.log('E2E: TUDO OK');
