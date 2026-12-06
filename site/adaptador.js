@@ -96,7 +96,7 @@
       }
     }
   };
-  amostra.limits = async () => ({ images: 6 });
+  amostra.limits = async () => ({ images: 6, bytes: 3000000 });
 
   const baixar = {
     save: async ({ filename, data }) => {

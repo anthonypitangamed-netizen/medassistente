@@ -931,7 +931,12 @@ function criarMotor(C) {
     const bmp = await createImageBitmap(file), k = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
     const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
     c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error('imagem')), 'image/jpeg', 0.88));
+    const b = await new Promise((ok, no) => c.toBlob(x => x ? ok(x) : no(new Error('imagem')), 'image/jpeg', 0.88));
+    if (b.size <= 2200000 || c.width < 800) return b;
+    // grande demais para um pedido (limite da Vercel): refaz em 75% do tamanho
+    const m = document.createElement('canvas'); m.width = Math.round(c.width * 0.75); m.height = Math.round(c.height * 0.75);
+    m.getContext('2d').drawImage(c, 0, 0, m.width, m.height);
+    return new Promise((ok, no) => m.toBlob(x => x ? ok(x) : no(new Error('imagem')), 'image/jpeg', 0.85));
   }
   async function lerPdf(file) {
     if (!window.pdfjsLib) throw new Error('leitor de PDF indisponível');
@@ -966,8 +971,7 @@ function criarMotor(C) {
         try { r = /\.pdf$/i.test(a.nome) || a.file.type === 'application/pdf' ? await lerPdf(a.file) : { texto: '', imgs: [await reduzirImagem(a.file)] }; }
         catch (e) { partes.push('[não foi possível abrir ' + a.nome + ': ' + ((e && e.message) || 'erro') + ']'); mostrar(); continue; }
         if (r.imgs.length && !maxImg) { partes.push('[leitura de imagens não está liberada neste ambiente: ' + a.nome + ']'); mostrar(); continue; }
-        const lotes = []; for (let i = 0; i < r.imgs.length; i += maxImg || 1) lotes.push(r.imgs.slice(i, i + maxImg));
-        if (!lotes.length) lotes.push([]);
+        const lotes = window.tonymedLotes(r.imgs, maxImg, lim.bytes);
         for (let k = 0; k < lotes.length; k++) {
           trMsg('Transcrevendo ' + a.nome + (lotes.length > 1 ? ' (parte ' + (k + 1) + ' de ' + lotes.length + ')' : '') + '...');
           const prompt = PROMPT_TRANSC + (obs ? '\nInstrução adicional do médico: ' + obs + '\n' : '') + '\nARQUIVO: ' + a.nome +
