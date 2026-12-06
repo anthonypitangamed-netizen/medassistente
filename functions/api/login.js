@@ -1,12 +1,18 @@
-import { assinar, cookieSessao, iguais } from '../_lib/sessao.js';
+import { assinar, cookieSessao, cookieApagado, cookieAparelho, iguais, lerCookie, NOME_APARELHO, idAparelhoValido } from '../_lib/sessao.js';
 import { chaveIp, bloqueado, registrarErro, limparErros, MSG_TENTATIVAS } from '../_lib/tentativas.js';
+import { registrar, normalizarTipo, msgConflito } from '../_lib/aparelhos.js';
 
 const esperar = ms => new Promise(ok => setTimeout(ok, ms));
+function responder(corpo, status, cookies = []) {
+  const headers = new Headers({ 'Content-Type': 'application/json' });
+  for (const c of cookies) headers.append('Set-Cookie', c);
+  return new Response(JSON.stringify(corpo), { status, headers });
+}
 
 export async function onRequestPost({ request, env }) {
   const kv = env.TONYMED_KV || null;
   const chave = await chaveIp(request.headers.get('CF-Connecting-IP') || 'local', env.SEGREDO_COOKIE);
-  if (await bloqueado(kv, chave)) return Response.json({ erro: MSG_TENTATIVAS }, { status: 429 });
+  if (await bloqueado(kv, chave)) return responder({ erro: MSG_TENTATIVAS }, 429);
 
   let dados = null;
   try { dados = await request.json(); } catch { dados = null; }
@@ -19,9 +25,17 @@ export async function onRequestPost({ request, env }) {
   if (!emailOk || !senhaOk) {
     await registrarErro(kv, chave);
     await esperar(Number(env.ESPERA_ERRO_MS ?? 1000));
-    return Response.json({ erro: 'E-mail ou senha incorretos.' }, { status: 401 });
+    return responder({ erro: 'E-mail ou senha incorretos.' }, 401);
   }
   await limparErros(kv, chave);
-  const valor = await assinar(email, env.SEGREDO_COOKIE);
-  return Response.json({ ok: true }, { headers: { 'Set-Cookie': cookieSessao(valor) } });
+
+  const tipo = normalizarTipo(dados.aparelho);
+  const doCookie = lerCookie(request.headers.get('Cookie'), NOME_APARELHO);
+  const aparelhoId = idAparelhoValido(doCookie) ? doCookie : crypto.randomUUID();
+  const sid = crypto.randomUUID();
+  const vaga = await registrar(kv, email, tipo, aparelhoId, sid);
+  if (vaga.conflito) return responder({ erro: msgConflito(tipo) }, 409, [cookieApagado(), cookieAparelho(aparelhoId)]);
+
+  const valor = await assinar(email, env.SEGREDO_COOKIE, Date.now(), { sid, t: tipo });
+  return responder({ ok: true }, 200, [cookieSessao(valor), cookieAparelho(aparelhoId)]);
 }

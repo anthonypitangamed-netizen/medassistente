@@ -1,4 +1,4 @@
-import { verificar } from '../_lib/sessao.js';
+import { conferirAcesso } from '../_lib/acesso.js';
 import { chamarDeepSeek } from '../_lib/deepseek.js';
 
 const LIMITE_BYTES = 40 * 1024 * 1024;
@@ -8,7 +8,8 @@ const GRANDE = 'Pedido grande demais, envie menos imagens.';
 const erro = (status, mensagem) => Response.json({ erro: mensagem }, { status });
 
 export async function onRequestPost({ request, env, fetchFn, pausaMs }) {
-  if (!await verificar(request.headers.get('Cookie'), env.SEGREDO_COOKIE)) return erro(401, 'Sua sessão expirou, entre de novo.');
+  const acesso = await conferirAcesso(request, env);
+  if (acesso.erro) return erro(acesso.status, acesso.erro);
   if (Number(request.headers.get('Content-Length') || 0) > LIMITE_BYTES) return erro(413, GRANDE);
 
   let dados;
