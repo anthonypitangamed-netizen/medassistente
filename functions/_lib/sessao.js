@@ -1,6 +1,7 @@
 const enc = new TextEncoder();
 const VALIDADE_MS = 12 * 60 * 60 * 1000;
 export const NOME_COOKIE = 'tm_sessao';
+export const NOME_APARELHO = 'tm_aparelho';
 
 function b64url(bytes) {
   let s = '';
@@ -20,23 +21,33 @@ export function iguais(a, b) {
   return dif === 0;
 }
 
-export async function assinar(email, segredo, agora = Date.now()) {
-  const corpo = b64url(enc.encode(JSON.stringify({ e: email, x: agora + VALIDADE_MS })));
+export function lerCookie(cabecalho, nome) {
+  const m = String(cabecalho || '').match(new RegExp('(?:^|;\\s*)' + nome + '=([^;]+)'));
+  return m ? m[1] : null;
+}
+
+export async function assinar(email, segredo, agora = Date.now(), extra = {}) {
+  const corpo = b64url(enc.encode(JSON.stringify({ ...extra, e: email, x: agora + VALIDADE_MS })));
   return corpo + '.' + await hmac(corpo, segredo);
 }
 
-export async function verificar(cabecalhoCookie, segredo, agora = Date.now()) {
+export async function lerSessao(cabecalhoCookie, segredo, agora = Date.now()) {
   if (!segredo) return null;
-  const m = String(cabecalhoCookie || '').match(new RegExp('(?:^|;\\s*)' + NOME_COOKIE + '=([^;]+)'));
-  if (!m) return null;
-  const [corpo, assinatura] = m[1].split('.');
+  const valor = lerCookie(cabecalhoCookie, NOME_COOKIE);
+  if (!valor) return null;
+  const [corpo, assinatura] = valor.split('.');
   if (!corpo || !assinatura || !iguais(assinatura, await hmac(corpo, segredo))) return null;
   try {
     const dados = JSON.parse(atob(corpo.replace(/-/g, '+').replace(/_/g, '/')));
-    return dados.x > agora ? dados.e : null;
+    return dados && dados.x > agora && dados.e ? dados : null;
   } catch {
     return null;
   }
+}
+
+export async function verificar(cabecalhoCookie, segredo, agora = Date.now()) {
+  const dados = await lerSessao(cabecalhoCookie, segredo, agora);
+  return dados ? dados.e : null;
 }
 
 export function cookieSessao(valor) {
@@ -45,4 +56,10 @@ export function cookieSessao(valor) {
 
 export function cookieApagado() {
   return `${NOME_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0`;
+}
+
+export const idAparelhoValido = id => /^[A-Za-z0-9-]{16,64}$/.test(String(id || ''));
+
+export function cookieAparelho(id) {
+  return `${NOME_APARELHO}=${id}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=31536000`;
 }

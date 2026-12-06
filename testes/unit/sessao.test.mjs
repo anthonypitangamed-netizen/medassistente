@@ -43,3 +43,24 @@ test('cookie de sessão tem as proteções', () => {
   for (const p of ['tm_sessao=x', 'HttpOnly', 'Secure', 'SameSite=Strict', 'Max-Age=43200', 'Path=/']) assert.ok(c.includes(p), p);
   assert.ok(cookieApagado().includes('Max-Age=0'));
 });
+
+import { lerCookie, lerSessao, cookieAparelho, NOME_APARELHO, idAparelhoValido } from '../../functions/_lib/sessao.js';
+
+test('assinar com dados extras e lerSessao', async () => {
+  const v = await assinar('dr@teste.local', S, Date.now(), { sid: 'abc', t: 'celular', e: 'invasor' });
+  const s = await lerSessao(`${NOME_COOKIE}=${v}`, S);
+  assert.equal(s.e, 'dr@teste.local');
+  assert.equal(s.sid, 'abc');
+  assert.equal(s.t, 'celular');
+  assert.equal(await verificar(`${NOME_COOKIE}=${v}`, S), 'dr@teste.local');
+});
+
+test('lerCookie e cookie de aparelho', () => {
+  assert.equal(lerCookie('a=1; tm_aparelho=xyz; b=2', NOME_APARELHO), 'xyz');
+  assert.equal(lerCookie('', NOME_APARELHO), null);
+  const c = cookieAparelho('id-123');
+  for (const p of ['tm_aparelho=id-123', 'HttpOnly', 'Secure', 'SameSite=Strict', 'Max-Age=31536000', 'Path=/']) assert.ok(c.includes(p), p);
+  assert.equal(idAparelhoValido('0f8fad5b-d9cb-469f-a165-70867728950e'), true);
+  assert.equal(idAparelhoValido('x'), false);
+  assert.equal(idAparelhoValido('a"b'.repeat(10)), false);
+});
