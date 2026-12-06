@@ -42,9 +42,17 @@ const vars = {
   EMAIL_ACESSO: EMAIL, SENHA_ACESSO: SENHA, SEGREDO_COOKIE: 'segredo-local-e2e',
   DEEPSEEK_API_KEY: 'chave-falsa', DEEPSEEK_URL: `http://127.0.0.1:${PORTA_IA}`, ESPERA_ERRO_MS: '0'
 };
-const PERSISTIR = fs.mkdtempSync(path.join(os.tmpdir(), 'tonymed-e2e-'));
-const args = ['wrangler', 'pages', 'dev', '--ip', '127.0.0.1', '--port', String(PORTA_SITE), '--kv', 'TONYMED_KV', '--persist-to', PERSISTIR, ...Object.entries(vars).flatMap(([k, v]) => ['--binding', `${k}=${v}`])];
-const wr = spawn('npx', args, { cwd: RAIZ, shell: true, stdio: 'inherit' });
+// E2E_ALVO=vercel: servidor local estilo Vercel (testes/servidor-vercel.mjs); sem isso, Cloudflare Pages (wrangler)
+const ALVO = process.env.E2E_ALVO === 'vercel' ? 'vercel' : 'cloudflare';
+let wr;
+if (ALVO === 'vercel') {
+  wr = spawn(process.execPath, [path.join(RAIZ, 'testes', 'servidor-vercel.mjs')], { cwd: RAIZ, stdio: 'inherit', env: { ...process.env, ...vars, PORTA: String(PORTA_SITE) } });
+} else {
+  const PERSISTIR = fs.mkdtempSync(path.join(os.tmpdir(), 'tonymed-e2e-'));
+  const args = ['wrangler', 'pages', 'dev', '--ip', '127.0.0.1', '--port', String(PORTA_SITE), '--kv', 'TONYMED_KV', '--persist-to', PERSISTIR, ...Object.entries(vars).flatMap(([k, v]) => ['--binding', `${k}=${v}`])];
+  wr = spawn('npx', args, { cwd: RAIZ, shell: true, stdio: 'inherit' });
+}
+console.log('alvo do e2e: ' + ALVO);
 const pararWrangler = () => (process.platform === 'win32' ? spawn('taskkill', ['/pid', String(wr.pid), '/T', '/F']) : wr.kill());
 
 async function esperarSite() {
@@ -81,7 +89,7 @@ try {
   pg.on('request', r => { if (!/^(http:\/\/127\.0\.0\.1:8788\/|data:|blob:)/.test(r.url())) externos.push(r.url()); });
 
   // 1. Nada interno publicado (Pages pode devolver index.html no lugar: o conteúdo não pode ser o arquivo real)
-  for (const p of ['CLAUDE.md', 'pipeline/engine.js', 'referencias/PROMPT_MESTRE.md', 'docs/specs/2026-12-05-tonymed-site-proprio-design.md']) {
+  for (const p of ['CLAUDE.md', 'pipeline/engine.js', 'functions/api/login.js', 'api/login.mjs', 'vercel.json', 'site/_headers', 'referencias/PROMPT_MESTRE.md', 'docs/specs/2026-12-05-tonymed-site-proprio-design.md']) {
     const t = await (await ctx.request.get(`${SITE}/${p}`)).text();
     assert.notEqual(t, fs.readFileSync(path.join(RAIZ, p), 'utf8'), 'publicado: ' + p);
   }
