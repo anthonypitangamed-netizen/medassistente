@@ -6,6 +6,8 @@ function criarMotor(C) {
   const DT = v => { const d = dig(v); return d.length === 8 ? d.slice(0, 2) + '/' + d.slice(2, 4) + '/' + d.slice(4) : S(v); };
   const ESTAB = 'HOSPITAL DAS CLÍNICAS DA UFG', CNES_HC = '2338424';
   const med = () => C.med();
+  // textos fixos dos modelos podem citar o médico do painel: {MED_NOME}, {MED_CRM}, {MED_CRM_NUM}, {MED_CNS}
+  const comMedico = t => { const m = med(), crm = up(m.crm || ''); return String(t).replace(/\{MED_NOME\}/g, up(m.nome || '')).replace(/\{MED_CRM\}/g, crm).replace(/\{MED_CRM_NUM\}/g, crm.replace(/\D/g, '')).replace(/\{MED_CNS\}/g, String(m.cns || '').replace(/\D/g, '')); };
   const CODIGOS = [[/pletismografia/i, '0211010022']];
   const codigoDe = n => { const c = CODIGOS.find(x => x[0].test(String(n))); return c ? c[1] : ''; };
   const comCodigo = t => { const c = codigoDe(t); return c && !/c[óo]digo\s*:/i.test(t) ? t + '\n\nCÓDIGO: ' + c : t; };
@@ -170,7 +172,7 @@ function criarMotor(C) {
     const val = Object.assign({}, V);
     for (const op of sp.ops) {
       if (op.t === 'cobre') { pg.drawRectangle({ x: op.x0, y: H - op.y1, width: op.x1 - op.x0, height: op.y1 - op.y0, color: rgb(1, 1, 1) }); continue; }
-      if (op.t === 'fix') { const f = F[op.f] || F.H; const w = f.widthOfTextAtSize(op.text, op.s); pg.drawText(op.text, { x: op.al === 'c' ? op.x - w / 2 : op.x, y: H - op.y, size: op.s, font: f }); continue; }
+      if (op.t === 'fix') { const f = F[op.f] || F.H; const tx = limpar(comMedico(op.text)); if (!tx.trim()) continue; const w = f.widthOfTextAtSize(tx, op.s); pg.drawText(tx, { x: op.al === 'c' ? op.x - w / 2 : op.x, y: H - op.y, size: op.s, font: f }); continue; }
       if (op.t === 'x') { const sel = M[op.k]; if (sel === op.v || (Array.isArray(sel) && sel.includes(op.v))) { const sz = sp.tpl === 'trm' ? 8.5 : 10; const w = F.B.widthOfTextAtSize('X', sz); pg.drawText('X', { x: op.x - w / 2, y: H - op.y - sz * 0.34, size: sz, font: F.B }); } continue; }
       if (op.t === 'txt') {
         let t = val[op.k]; if (!t) continue; const f = F[op.f] || F.H;

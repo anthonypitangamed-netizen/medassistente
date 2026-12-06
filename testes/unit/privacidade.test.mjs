@@ -22,3 +22,11 @@ test('app.js não preenche o médico com valor fixo', () => {
 test('médico incompleto não chama a IA', () => {
   assert.ok(app.includes("'Preencha nome, CNS e CRM do médico solicitante.'"));
 });
+
+test('nenhum dado real do médico no site (PDFs e prompt)', () => {
+  for (const f of ['index.html', 'app.js', 'adaptador.js']) {
+    const t = fs.readFileSync(path.join(SITE, f), 'utf8');
+    // o crédito "Desenvolvido por Anthony Pitanga" (index.html) é autoria e fica; o proibido é o médico solicitante fixo
+    for (const p of ['PITANGA', 'Viana Pitanga', 'VIANA PITANGA', '33394', '703508087573530']) assert.ok(!t.includes(p), f + ': ' + p);
+  }
+});
