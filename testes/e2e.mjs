@@ -57,6 +57,12 @@ async function entrar(pg, senha) {
   await pg.click('#f-acesso button[type=submit]');
 }
 
+async function preencherMedico(pg) {
+  await pg.fill('#med-nome', 'Medico Ficticio de Teste');
+  await pg.fill('#med-cns', '000000000000000');
+  await pg.fill('#med-crm', 'CRM-GO 00000');
+}
+
 let navegador;
 try {
   await esperarSite();
@@ -89,6 +95,7 @@ try {
 
   // 4. Gerar documentos no HC
   await pg.click('#t-hub .barra >> nth=0');
+  await preencherMedico(pg);
   await pg.fill('#consulta', 'Paciente fictício, 50 anos.\n#CONDUTA\nSolicitar US de abdome total, atestado de 2 dias e TRM.');
   await pg.click('#realizar');
   await pg.waitForFunction(() => /documento\(s\) gerado\(s\)/.test(document.getElementById('status').textContent), null, { timeout: 30000 });
@@ -135,6 +142,7 @@ try {
   await pg.waitForSelector('#t-hub', { state: 'visible' });
   await pg.click('#t-hub .barra >> nth=0');
   await ctx.clearCookies();
+  await preencherMedico(pg);
   await pg.fill('#consulta', 'Paciente fictício.\n#CONDUTA\nAtestado de 1 dia.');
   await pg.click('#realizar');
   await pg.waitForSelector('#t-acesso', { state: 'visible', timeout: 15000 });

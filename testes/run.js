@@ -4,7 +4,7 @@ const code = fs.readFileSync(path.join(RAIZ, 'pipeline', 'engine.js'), 'utf8')
   .replace('/*OPS*/{}', fs.readFileSync(path.join(RAIZ, 'pipeline', 'specs.json'), 'utf8'));
 const mod = { exports: {} }; new Function('module', code)(mod); const criar = mod.exports;
 const limpar = s => String(s == null ? '' : s).replace(/[^\n -~ -ÿ]/g, '?');
-const C = { up: s => String(s == null ? '' : s).toUpperCase(), limpar, hoje: () => '04/12/2026', med: () => ({ nome: 'ANTHONY YURI VIANA PITANGA', cns: '703508087573530', crm: 'CRM-GO 33394' }) };
+const C = { up: s => String(s == null ? '' : s).toUpperCase(), limpar, hoje: () => '04/12/2026', med: () => ({ nome: 'MEDICO FICTICIO DE TESTE', cns: '000000000000000', crm: 'CRM-GO 00000' }) };
 const M = criar(C);
 const docs = JSON.parse(fs.readFileSync(process.argv[2] || path.join(__dirname, 'docs.json'), 'utf8'));
 (async () => {

@@ -677,6 +677,7 @@ function criarMotor(C) {
   }
 
   async function agente(s) {
+    { const m = medDados(); if (!m.nome || !m.cns || !m.crm) { $('med-nome').focus(); return msg('Preencha nome, CNS e CRM do médico solicitante.', true); } }
     pedido = gerarConduta(s.evolucao, s.conduta);
     { const m = medDados(); pedido = 'MÉDICO SOLICITANTE (usar em todos os documentos): ' + (m.nome || '[não informado]') + ' | ' + (m.crm || '[CRM não informado]') + ' | CNS ' + (m.cns || '[não informado]') + '\n\n' + pedido; }
     saida.textContent = ''; $('pedido-box').hidden = false; limparDocs();
@@ -846,7 +847,7 @@ function criarMotor(C) {
     if (window.TONYMED_SERVIDOR) fetch('/api/logout', { method: 'POST' }).catch(() => {});
     descartar(); consulta.value = ''; anterior = ''; limparPedido(); limparDocs(); $('cond-box').hidden = true; msg('Pronto.');
     $('ac-email').value = ''; $('ac-senha').value = ''; logado = false; trLimpar();
-    $('med-nome').value = 'Anthony Yuri Viana Pitanga'; $('med-cns').value = '703508087573530'; $('med-crm').value = 'CRM-GO 33394'; ir('inicio');
+    $('med-nome').value = ''; $('med-cns').value = ''; $('med-crm').value = ''; ir('inicio');
   });
 
   // sair a partir de qualquer assistente
