@@ -899,8 +899,8 @@ function criarMotor(C) {
   }
   async function lerPdf(file) {
     if (!window.pdfjsLib) throw new Error('leitor de PDF indisponível');
-    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+    const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer(), isEvalSupported: false }).promise;
     let texto = ''; const imgs = [];
     for (let p = 1; p <= Math.min(pdf.numPages, 12); p++) {
       const pg = await pdf.getPage(p), tc = await pg.getTextContent(), t = tc.items.map(i => i.str).join(' ').replace(/\s+/g, ' ').trim();
