@@ -7,12 +7,16 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import PDFLib from 'pdf-lib';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PORTA_SITE = 8788, PORTA_IA = 8790;
 const SITE = `http://127.0.0.1:${PORTA_SITE}`;
 const EMAIL = 'teste@tonymed.local', SENHA = 'senha-de-teste-e2e';
-const docs = JSON.parse(fs.readFileSync(path.join(RAIZ, 'testes', 'docs3.json'), 'utf8'));
+const { PDFDocument } = PDFLib;
+const lerDocs = f => JSON.parse(fs.readFileSync(path.join(RAIZ, 'testes', f), 'utf8'));
+const docs = [...lerDocs('docs3.json'), ...lerDocs('docs6.json')];
+const PAGINAS = { receita: 2 };
 const TRANSCRICAO = '# EXAMES DESTA INTERNAÇÃO:\n\n1 - EXAMES LABORATORIAIS:\n01/12/26: HB 12,3\n';
 
 // DeepSeek falsa: responde em 2 pedaços SSE
@@ -105,9 +109,13 @@ try {
   await pg.waitForFunction(() => /documento\(s\) gerado\(s\)/.test(document.getElementById('status').textContent), null, { timeout: 30000 });
   assert.equal(await pg.locator('#docs .doc').count(), docs.length);
   assert.deepEqual(recebidos.at(-1).response_format, { type: 'json_object' });
-  const [download] = await Promise.all([pg.waitForEvent('download'), pg.locator('#docs .doc button').first().click()]);
-  assert.match(download.suggestedFilename(), /\.pdf$/);
-  console.log('ok: documentos gerados e PDF baixado');
+  for (let i = 0; i < docs.length; i++) {
+    const [download] = await Promise.all([pg.waitForEvent('download'), pg.locator('#docs .doc button').nth(i).click()]);
+    assert.match(download.suggestedFilename(), /\.pdf$/);
+    const pdf = await PDFDocument.load(fs.readFileSync(await download.path()));
+    assert.equal(pdf.getPageCount(), PAGINAS[docs[i].modelo] || 1, docs[i].modelo);
+  }
+  console.log('ok: documentos gerados e os ' + docs.length + ' PDFs abrem (receita com 2 vias = 2 páginas)');
 
   // 5. Transcrição com uma imagem e um PDF fictício (exercita o pdf.js local sob a CSP)
   await pg.click('#t-app >> text=Menu de assistentes');

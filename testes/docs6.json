@@ -1,0 +1,8 @@
+[
+  {"modelo":"receita","arquivo":"receita-simples.pdf","paciente":"PACIENTE FICTICIO","vias":1,"indicacao":"","grupos":[
+    {"via":"USO ORAL","itens":[{"nome":"LOSARTANA 50MG","duracao":"CONTÍNUO","orientacao":"TOMAR 01 COMPRIMIDO DE 12/12 HORAS."}]},
+    {"via":"USO INTRAMUSCULAR","itens":[{"nome":"PENICILINA BENZATINA 1.200.000UI","duracao":"01 AMPOLA","orientacao":"APLICAR 01 AMPOLA POR VIA INTRAMUSCULAR EM DOSE ÚNICA."}]}
+  ]},
+  {"modelo":"exames","arquivo":"exames-sangue.pdf","paciente":"PACIENTE FICTICIO","nascimento":"01/01/1970","sexo":"M","mae":"MAE FICTICIA","prontuario":"0000","setor":"CLINICA MEDICA","leito":"1","aghux":"","inicio":1,"exames":["HEMOGRAMA COMPLETO","CREATININA"],"indicacao":"Investigação (R53)"},
+  {"modelo":"declaracao","titulo":"Declaração fictícia","arquivo":"declaracao.pdf","linhas":["Declaração de teste com dados fictícios."]}
+]
