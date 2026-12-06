@@ -80,7 +80,21 @@ npm run test:e2e
 ```
 Site completo no navegador (esperado: `E2E: TUDO OK`; não precisa mais de internet).
 
-## Publicar (Tarefa 9 do plano, ainda pendente)
+## Publicar na Vercel
+
+O `vercel.json` publica só a pasta `site/`; as rotas `api/*.mjs` repassam para o mesmo código de `functions/`.
+
+No painel da Vercel (projeto ligado ao repositório no GitHub):
+
+1. **Settings → Build and Deployment**: Framework Preset **Other**; Root Directory **vazio**; deixar Install/Build/Output como estão (o `vercel.json` manda).
+2. **Settings → Environments → Production → Branch Tracking**: `visual-e-seguranca` (ou juntar esse branch na `main`). Nunca publicar a `main` antiga.
+3. **Settings → Environment Variables** (Production): `EMAIL_ACESSO`, `SENHA_ACESSO`, `SEGREDO_COOKIE` (texto longo e aleatório), `DEEPSEEK_API_KEY`. Opcional: `MODELO_IA` (padrão `deepseek-flash`).
+4. **Storage → Upstash (Redis) → Create** e ligar ao projeto: cria `KV_REST_API_URL` e `KV_REST_API_TOKEN`. Sem isso o site funciona, mas sem limite de senhas e de aparelhos.
+5. **Deployments → Redeploy**. Conferir: a página abre no endereço principal, `/CLAUDE.md` dá 404 e `/api/sessao` responde 401 sem login.
+
+Teste local no formato da Vercel: `npm run test:e2e:vercel`.
+
+## Publicar na Cloudflare (Tarefa 9 do plano, ainda pendente)
 
 Ver `docs/planos/2026-12-05-tonymed-site-proprio.md`, Tarefa 9. Em resumo: conta Cloudflare → `npx wrangler login` → `npx wrangler pages project create tonymed --production-branch main` → cadastrar os segredos no painel → `npx wrangler pages deploy --branch previa` → testar → `npx wrangler pages deploy --branch main`.
 

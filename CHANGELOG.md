@@ -1,5 +1,11 @@
 # Mudanças
 
+## 1.1 (desenvolvimento) — Vercel
+- `vercel.json` publica só `site/` (antes a Vercel publicava o repositório inteiro e a página só abria em `/site/`).
+- Rotas `api/` da Vercel reaproveitam o código de `functions/`; Upstash Redis no lugar do KV da Cloudflare.
+- Transcrição monta os lotes de imagens por tamanho (até 3 MB por pedido), por causa do limite de 4,5 MB da Vercel.
+- e2e também no formato da Vercel (`npm run test:e2e:vercel`).
+
 ## 1.1 (desenvolvimento) — Plano A: segurança
 - Nome, CNS e CRM do médico saíram do código: o painel começa vazio e é obrigatório para gerar documentos.
 - LME, atestado, CCIH e receita especial passam a usar o médico do painel (antes saíam com um médico fixo).

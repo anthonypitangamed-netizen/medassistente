@@ -17,6 +17,7 @@ Arquivo mestre para o Claude Code. Leia inteiro antes de mexer no projeto. Respo
 - `pipeline/`: fontes que geram o index.html único do artefato (caminhos /home/claude/... a ajustar).
 - `testes/`: `npm test` (unitários), `npm run test:motor` (motor de PDF, tema e médico nos PDFs), `npm run test:e2e` (site local com DeepSeek falsa, KV local isolado e Playwright; sem internet). Os testes Python antigos ficam como referência.
 - `site/vendor/`: pdf-lib, jsPDF e pdf.js locais (`npm run vendor` recopia e confere com o cdnjs). `site/_headers`: cabeçalhos de segurança.
+- Vercel: `vercel.json` (publica só `site/`, cabeçalhos iguais ao `site/_headers`), rotas finas `api/*.mjs` → `functions/` via `functions/_lib/vercel.js`; KV = Upstash Redis (`functions/_lib/kv-upstash.js`, variáveis `KV_REST_API_URL`/`KV_REST_API_TOKEN`). `npm run test:e2e:vercel` usa `testes/servidor-vercel.mjs`. Limite de 4,5 MB por pedido: lotes de imagens em `site/lotes.js`.
 - KV `TONYMED_KV`: limite de tentativas de login e vagas de aparelho (1 computador + 1 celular). Local: `--kv TONYMED_KV`. Guarda só hash do IP com contador e ids de sessão/aparelho com horário; nunca conteúdo clínico.
 - `functions/_lib/tentativas.js`, `_lib/aparelhos.js`, `_lib/acesso.js` e `functions/api/sessao.js` (`GET /api/sessao`, usado pela conferência de 60 s da tela).
 - `referencias/`: prompts, exemplos fictícios, prompt mestre e `historico/`.
