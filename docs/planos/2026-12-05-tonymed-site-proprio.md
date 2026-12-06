@@ -1539,6 +1539,22 @@ npx wrangler pages project create tonymed --production-branch main
 
 Esperado: URL `https://tonymed.pages.dev` (ou `tonymed-xxx.pages.dev` se o nome estiver ocupado). Anotar a URL.
 
+- [ ] **Passo 2b: criar o KV (com o sim do Dr. Anthony)**
+
+```bash
+npx wrangler kv namespace create TONYMED_KV
+```
+
+Anotar o `id` mostrado. Como o projeto usa `wrangler.toml` (com `pages_build_output_dir`), os bindings vêm dele e não do painel. Acrescentar no fim do `wrangler.toml`:
+
+```toml
+[[kv_namespaces]]
+binding = "TONYMED_KV"
+id = "<id mostrado pelo comando acima>"
+```
+
+Rodar `npm test` e `npm run test:e2e`. Se o wrangler reclamar de binding `TONYMED_KV` repetido (o arquivo e a opção `--kv`), tirar `--kv TONYMED_KV` do script `dev` do `package.json` e dos `args` do `testes/e2e.mjs`, e rodar de novo. Commitar o `wrangler.toml`. Sem esse binding o site funciona, mas sem limite de tentativas e sem limite de aparelhos.
+
 - [ ] **Passo 3: gerar o segredo do cookie (Dr. Anthony)**
 
 O Dr. Anthony roda (o valor vai direto para a área de transferência, sem aparecer na tela):

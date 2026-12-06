@@ -6,7 +6,7 @@ Arquivo mestre para o Claude Code. Leia inteiro antes de mexer no projeto. Respo
 - Capacidades declaradas no artefato: `downloads` e `sample` com `images: true`. Para republicar: ler a versão viva (get_artifact), publicar `index.html` com publish_files usando base_version = versão viva.
 - Login do site: no artefato do Claude continua SIMULADO. No site próprio (Cloudflare Pages) é real: `/api/login` confere `EMAIL_ACESSO`/`SENHA_ACESSO` e entrega cookie assinado (`tm_sessao`, 12 h). A chave da DeepSeek (`DEEPSEEK_API_KEY`) fica só no servidor. NUNCA gravar dados de paciente (sem localStorage; as Functions não registram conteúdo).
 - Quem usa: Dr. Anthony Yuri Viana Pitanga, residente do HC-UFG. Hospital padrão nos documentos: CNES 2338424 / HOSPITAL DAS CLÍNICAS DA UFG (confirmar com o usuário).
-- Painel "Médico solicitante" (nome, CNS, CRM) é digitado na tela e preenche APAC, LME, AIH, referência etc.
+- Painel "Médico solicitante" (nome, CNS, CRM) é digitado na tela e preenche APAC, LME, AIH, referência etc. Começa vazio; nenhum dado do médico fica no código (nem nos modelos de PDF, que usam {MED_NOME}, {MED_CRM}, {MED_CRM_NUM}, {MED_CNS}).
 - Rede: o ambiente de trabalho do Claude NÃO alcança goias.gov.br (CEMAC); os PDFs dos processos Juarez Barbosa devem ser anexados pelo usuário.
 
 ## B. Estrutura desta pasta
@@ -15,7 +15,10 @@ Arquivo mestre para o Claude Code. Leia inteiro antes de mexer no projeto. Respo
 - `functions/`: Cloudflare Pages Functions. `api/login.js`, `api/logout.js`, `api/ia.js` (repassa à DeepSeek em streaming), `_lib/sessao.js` (cookie HMAC), `_lib/deepseek.js` (corpo da chamada, imagens como `image_url`, 1 nova tentativa).
 - `wrangler.toml`: projeto `tonymed`, publica `site/`, `MODELO_IA = "deepseek-flash"`.
 - `pipeline/`: fontes que geram o index.html único do artefato (caminhos /home/claude/... a ajustar).
-- `testes/`: `npm test` (unitários), `npm run test:motor` (motor de PDF e tema), `npm run test:e2e` (site local com DeepSeek falsa + Playwright; precisa de internet para o cdnjs). Os testes Python antigos ficam como referência.
+- `testes/`: `npm test` (unitários), `npm run test:motor` (motor de PDF, tema e médico nos PDFs), `npm run test:e2e` (site local com DeepSeek falsa, KV local isolado e Playwright; sem internet). Os testes Python antigos ficam como referência.
+- `site/vendor/`: pdf-lib, jsPDF e pdf.js locais (`npm run vendor` recopia e confere com o cdnjs). `site/_headers`: cabeçalhos de segurança.
+- KV `TONYMED_KV`: limite de tentativas de login e vagas de aparelho (1 computador + 1 celular). Local: `--kv TONYMED_KV`. Guarda só hash do IP com contador e ids de sessão/aparelho com horário; nunca conteúdo clínico.
+- `functions/_lib/tentativas.js`, `_lib/aparelhos.js`, `_lib/acesso.js` e `functions/api/sessao.js` (`GET /api/sessao`, usado pela conferência de 60 s da tela).
 - `referencias/`: prompts, exemplos fictícios, prompt mestre e `historico/`.
 - `docs/specs/` e `docs/planos/`: design e plano da Peça 1 (site próprio).
 - Rodar local: `npm run dev` (variáveis via `--binding` ou arquivo `.dev.vars`, que não vai para o Git). Publicar: `npm run deploy`.

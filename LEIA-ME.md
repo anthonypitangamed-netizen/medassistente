@@ -53,22 +53,32 @@ Abrir http://127.0.0.1:8788.
 
 Para usar a **DeepSeek real** no PC: em `.dev.vars`, apagar a linha `DEEPSEEK_URL` e trocar `DEEPSEEK_API_KEY` pela sua chave. Usar só dados fictícios.
 
+## Como rodar no Mac
+
+Node.js fica em `~/.local/node` (sem administrador). Em cada terminal novo:
+
+```bash
+export PATH=~/.local/node/bin:$PATH
+```
+
+Depois, os mesmos comandos: `npm install`, `npx playwright install chromium`, `node testes/ia-falsa.mjs` e, em outro terminal, `npx wrangler pages dev --kv TONYMED_KV --ip 127.0.0.1 --port 8788`.
+
 ## Testes
 
 ```powershell
 npm test
 ```
-Testes unitários (esperado: 42 aprovados).
+Testes unitários (esperado: 74 aprovados).
 
 ```powershell
 npm run test:motor
 ```
-Motor de PDF (esperado: os 12 modelos com `ok`).
+Motor de PDF (esperado: nenhuma linha `ERRO`; 4 linhas `medico ... ok`).
 
 ```powershell
 npm run test:e2e
 ```
-Site completo no navegador (esperado: `E2E: TUDO OK`; precisa de internet para baixar pdf-lib/pdf.js do cdnjs).
+Site completo no navegador (esperado: `E2E: TUDO OK`; não precisa mais de internet).
 
 ## Publicar (Tarefa 9 do plano, ainda pendente)
 
@@ -91,7 +101,8 @@ Receita simples, receita especial, pedido de exames, pedido simples, APAC, LME, 
 - Sair limpa tudo.
 - Em teste e demonstração, usar só dados fictícios.
 - A DeepSeek é uma empresa chinesa. Pela LGPD, mandar dados de saúde reais para fora do país exige cuidado e revisão jurídica antes do uso real (Peça 4).
-- O `app.js` publicado contém o CRM e o CNS do médico, dentro do prompt e do botão Sair. Avaliar antes de publicar.
+- Nome, CNS e CRM do médico não ficam no código: são digitados no painel "Médico solicitante" e somem ao sair.
+- Até 1 computador e 1 celular por conta ao mesmo tempo; um aparelho a mais encerra as sessões do mesmo tipo.
 
 ## Próximas peças
 
